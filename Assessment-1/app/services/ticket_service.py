@@ -6,7 +6,8 @@ from app.schemas.ticket import (
     TicketResponse,
     TicketCategory,
     TicketPriority,
-    TicketStatus
+    TicketStatus,
+    TicketUpdate
 )
 
 from app.storage.memory import tickets
@@ -75,3 +76,37 @@ def get_employee_tickets(email: str) -> list[TicketResponse]:
         for ticket in tickets.values()
         if ticket.employee_email.lower() == email.lower()
     ]
+
+# update ticket 
+def update_ticket(
+        ticket_id: str,
+        update_data: TicketUpdate
+) -> TicketResponse | None:
+    ticket = tickets.get(ticket_id)
+
+    if ticket is None:
+        return None
+
+    updates = update_data.model_dump(exclude_unset=True)
+    if not updates:
+        return ticket
+
+    if any(value is None for value in updates.values()):
+        raise ValueError("Update fields cannnot be null")
+
+    updates["updated_at"] = datetime.now(timezone.utc)
+
+    updated_ticket = ticket.model_copy(update=updates)
+
+    tickets[ticket_id] = updated_ticket
+
+    return updated_ticket
+
+
+def delete_ticket(ticket_id: str) -> bool:
+    if ticket_id not in tickets:
+        return False
+
+    del tickets[ticket_id]
+
+    return True

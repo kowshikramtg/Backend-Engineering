@@ -3,7 +3,9 @@ from app.services.ticket_service import (
     create_ticket, 
     get_all_tickets,
     get_ticket_by_id,
-    get_employee_tickets
+    get_employee_tickets,
+    update_ticket,
+    delete_ticket
 )
 
 from app.schemas.ticket import (
@@ -11,7 +13,8 @@ from app.schemas.ticket import (
     TicketResponse,
     TicketPriority,
     TicketStatus,
-    TicketCategory
+    TicketCategory,
+    TicketUpdate
 )
 
 router = APIRouter(
@@ -64,3 +67,42 @@ def retrieve_ticket(ticket_id: str):
 )
 def retrieve_employee_tickets(email: str):
     return get_employee_tickets(email)
+
+
+@router.patch(
+    "/{ticket_id}",
+    response_model=TicketResponse,
+    status_code = status.HTTP_200_OK
+)
+def modify_ticket(
+    ticket_id: str,
+    update_data: TicketUpdate
+    ):
+    try:
+        updated_ticket = update_ticket(ticket_id, update_data)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc)
+        )from exc
+    if updated_ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found"
+        )
+    return updated_ticket
+
+
+# delete ticket
+@router.delete(
+    "/{ticket_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def remove_ticket(ticket_id: str):
+    deleted = delete_ticket(ticket_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Ticket with ID {ticket_id} Not found"
+        )
