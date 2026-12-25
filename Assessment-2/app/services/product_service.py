@@ -1,9 +1,10 @@
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-from app.models.product import Product
-from app.schemas.product import ProductCreate, ProductUpdate
-
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models.product import Product
+from app.schemas.product import ProductCreate, ProductUpdate, StockAdjustment
+
 
 def create_product(db: Session, product_data: ProductCreate) -> Product:
     new_product=Product(
@@ -86,3 +87,34 @@ def delete_product(db: Session, product_id: int) -> bool:
     db.commit()
 
     return True
+
+
+def adjust_stock(
+        db: Session,
+        product_id: int,
+        adjustment: StockAdjustment
+) -> Product | None:
+    product = db.get(Product, product_id)
+
+    if product is None:
+        return None
+
+    if adjustment.operation == "add":
+        product.stock += adjustment.quantity
+
+    elif adjustment.operation == "reduce":
+        if product.stock < adjustment.quantity:
+            raise ValueError("Insufficient stock available")
+        product.stock -= adjustment.quantity
+
+    db.commit()
+    db.refresh(product)
+
+    return product
+
+def get_stock(db: Session, product_id: int) -> int | None:
+    product = db.get(Product, product_id)
+
+    if product is None:
+        return None
+    return product.stock
