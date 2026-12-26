@@ -1,9 +1,12 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from enum import Enum
 
-from sqlalchemy import DateTime, Enum as SQLEnum, Integer, String 
+from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.database.connection import Base
+
 
 class UserRole(str, Enum):
     USER = "USER"
