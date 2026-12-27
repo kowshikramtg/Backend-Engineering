@@ -1,5 +1,6 @@
 import csv
-from datetime import datetime, UTC
+from datetime import UTC, datetime
+from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -10,7 +11,6 @@ from app.models.employee import Employee
 from app.models.import_error import ImportError
 from app.models.import_job import ImportJob, JobStatus
 from app.schemas.employee import EmployeeCreate
-
 
 REQUIRED_COLUMNS = {"name", "email", "department"}
 
@@ -32,27 +32,16 @@ def process_import(job_id: int, file_path: str):
         successful = 0
         failed = 0
 
-        with open(
-            file_path,
-            mode="r",
-            encoding="utf-8-sig",
-            newline=""
-        ) as file:
-
+        with open(file_path, mode="r", encoding="utf-8-sig", newline="") as file:
             reader = csv.DictReader(file)
 
             if not reader.fieldnames:
                 raise ValueError("CSV file is empty or has no header")
 
-            reader.fieldnames = [
-                column.strip().lower()
-                for column in reader.fieldnames
-            ]
+            reader.fieldnames = [column.strip().lower() for column in reader.fieldnames]
 
             if not REQUIRED_COLUMNS.issubset(set(reader.fieldnames)):
-                raise ValueError(
-                    "CSV must contain name, email and department columns"
-                )
+                raise ValueError("CSV must contain name, email and department columns")
 
             seen_emails = set()
 
@@ -75,9 +64,7 @@ def process_import(job_id: int, file_path: str):
                         raise ValueError("Employee email already exists")
 
                     employee = Employee(
-                        name=record.name,
-                        email=email,
-                        department=record.department
+                        name=record.name, email=email, department=record.department
                     )
 
                     db.add(employee)
@@ -98,7 +85,7 @@ def process_import(job_id: int, file_path: str):
                         job_id=job_id,
                         row_number=row_number,
                         row_data=row,
-                        error_message=str(exc)[:500]
+                        error_message=str(exc)[:500],
                     )
 
                     db.add(error)
@@ -113,7 +100,11 @@ def process_import(job_id: int, file_path: str):
         job.completed_at = datetime.now(UTC)
         db.commit()
 
-    except Exception:
+    except Exception:  # noqa: BLE001
+        import traceback
+
+        traceback.print_exc()
+
         db.rollback()
 
         job = db.get(ImportJob, job_id)
@@ -125,3 +116,4 @@ def process_import(job_id: int, file_path: str):
 
     finally:
         db.close()
+        Path(file_path).unlink(missing_ok=True)

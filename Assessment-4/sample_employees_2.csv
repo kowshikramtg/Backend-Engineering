@@ -1,0 +1,4 @@
+name,email,department
+David Miller,david@example.com,Engineering
+Emma Wilson,emma@example.com,Finance
+Invalid User,not-an-email,Marketing
